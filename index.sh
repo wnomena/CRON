@@ -1,0 +1,8 @@
+export database=telecom_crm
+export user=root
+export password=root
+export host=localhost
+export port=33306
+export codehash=8afbb701fe7a351bbbbee257a4e30615cd26677978c0837333748ed0d706edba1089a4a672276b73fc25389493b9b0e411194efe1c3b20b5c25f501e3e35bf4c
+export GOOGLE_CLIENT_ID=874913741863-4h7dmu46nc88jn0ej17ddc520v9l5avk.apps.googleusercontent.com
+export GraphQL_URL=http://localhost:4000/graphql
