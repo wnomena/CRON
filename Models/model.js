@@ -86,11 +86,9 @@ const commonOptions = {
 
     class ClientOfferOption extends Model {}
     ClientOfferOption.init({
-        id: { type: DataTypes.STRING(64), primaryKey: true },
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         client_id: { type: DataTypes.STRING(64), allowNull: false },
-        offer_id: { type: DataTypes.INTEGER, allowNull: false },
-        option_id: { type: DataTypes.STRING(64), allowNull: false },
-        monthly_price: { type: DataTypes.DECIMAL(10, 2), allowNull: false }
+        option_id: { type: DataTypes.STRING(64), allowNull: false }
     }, { sequelize, ...commonOptions, tableName: 'client_offer_options' });
 
     class EquipmentStock extends Model {}
@@ -156,21 +154,17 @@ const commonOptions = {
 
     class Discount extends Model {}
     Discount.init({
-        id: { type: DataTypes.STRING(64), primaryKey: true },
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
         client_id: { type: DataTypes.STRING(64), allowNull: false },
         discount_id: { type: DataTypes.STRING(64), allowNull: false },
-        label: { type: DataTypes.STRING(200), allowNull: false },
-        amount: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
         validity: { type: DataTypes.INTEGER, allowNull: false },
         reason: { type: DataTypes.TEXT, allowNull: true },
-        date_ajout: { type: DataTypes.DATEONLY, allowNull: false },
         agent_id: { type: DataTypes.STRING(64), allowNull: false },
         validation_status: {
             type: DataTypes.ENUM('En attente de validation', 'Oui', 'Non'),
             allowNull: false,
             defaultValue: 'En attente de validation'
-        },
-        discount_stock_id: { type: DataTypes.INTEGER, allowNull: true }
+        }
     }, { sequelize, ...commonOptions, tableName: 'discounts' });
 
     class CommercialGesture extends Model {}
@@ -193,14 +187,14 @@ const commonOptions = {
             type: DataTypes.ENUM('En attente de validation', 'Oui', 'Non'),
             allowNull: false,
             defaultValue: 'En attente de validation'
-        }
+        },
+        not_invoiced: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }
     }, { sequelize, ...commonOptions, tableName: 'commercial_gestures' });
 
     class CreditNote extends Model {}
     CreditNote.init({
         id: { type: DataTypes.STRING(64), primaryKey: true },
         client_id: { type: DataTypes.STRING(64), allowNull: false },
-        invoice_id: { type: DataTypes.STRING(64), allowNull: true },
         amount: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
         reason: { type: DataTypes.STRING(255), allowNull: false },
         description: { type: DataTypes.TEXT, allowNull: true },
@@ -210,7 +204,8 @@ const commonOptions = {
             type: DataTypes.ENUM('En attente de validation', 'Oui', 'Non'),
             allowNull: false,
             defaultValue: 'En attente de validation'
-        }
+        },
+        not_invoiced: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true }
     }, { sequelize, ...commonOptions, tableName: 'credit_notes' });
 
     class ActivationStepOption extends Model {}
@@ -227,15 +222,23 @@ const commonOptions = {
         client_id: { type: DataTypes.STRING(64), allowNull: false },
         service_type: { type: DataTypes.STRING(100), allowNull: false },
         request_date: { type: DataTypes.DATEONLY, allowNull: false },
-        scheduled_date: { type: DataTypes.DATEONLY, allowNull: false },
         status: {
-            type: DataTypes.ENUM('planifiée', 'en cours', 'terminée', 'annulée'),
+            type: DataTypes.ENUM('planifiée', 'en cours', 'terminée', 'annulée', 'KO'),
             allowNull: false,
             defaultValue: 'planifiée'
         },
-        technician: { type: DataTypes.STRING(150), allowNull: true },
-        activation_step_option_id: { type: DataTypes.INTEGER, allowNull: true }
+        activation_step_option_id: { type: DataTypes.INTEGER, allowNull: true },
+        commentary: { type: DataTypes.STRING(250), allowNull: true }
     }, { sequelize, ...commonOptions, tableName: 'activations' });
+
+    class ActivationLog extends Model {}
+    ActivationLog.init({
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        activation_id: { type: DataTypes.STRING(64), allowNull: false },
+        status: { type: DataTypes.ENUM('OK', 'KO'), allowNull: false },
+        commentary: { type: DataTypes.STRING(250), allowNull: true },
+        created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    }, { sequelize, timestamps: false, tableName: 'activation_logs' });
 
     class Moving extends Model {}
     Moving.init({
@@ -335,8 +338,6 @@ const commonOptions = {
     Client.belongsTo(Offer, { foreignKey: 'offer_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     Client.hasMany(ClientOfferOption, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     ClientOfferOption.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Offer.hasMany(ClientOfferOption, { foreignKey: 'offer_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    ClientOfferOption.belongsTo(Offer, { foreignKey: 'offer_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     OfferOption.hasMany(ClientOfferOption, { foreignKey: 'option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     ClientOfferOption.belongsTo(OfferOption, { foreignKey: 'option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     Client.hasMany(Equipment, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
@@ -359,14 +360,14 @@ const commonOptions = {
     CommercialGesture.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     Client.hasMany(CreditNote, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     CreditNote.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Invoice.hasMany(CreditNote, { foreignKey: 'invoice_id', onDelete: 'SET NULL', onUpdate: 'CASCADE' });
-    CreditNote.belongsTo(Invoice, { foreignKey: 'invoice_id', onDelete: 'SET NULL', onUpdate: 'CASCADE' });
     Agent.hasMany(CreditNote, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     CreditNote.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     ActivationStepOption.hasMany(Activation, { foreignKey: 'activation_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     Activation.belongsTo(ActivationStepOption, { foreignKey: 'activation_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
     Client.hasMany(Activation, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Activation.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Activation.hasMany(ActivationLog, { foreignKey: 'activation_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    ActivationLog.belongsTo(Activation, { foreignKey: 'activation_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Moving, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Moving.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     MovingStepOption.hasMany(Moving, { foreignKey: 'current_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
@@ -404,6 +405,7 @@ module.exports = {
         CreditNote,
         ActivationStepOption,
         Activation,
+        ActivationLog,
         Moving,
         MovingStepOption,
         MovingStepProgress,

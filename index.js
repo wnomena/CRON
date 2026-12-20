@@ -2,6 +2,7 @@ const express = require('express');
 const app = express();
 const {sequelize} = require("./Models/model")
 const axios = require('axios');
+const { runAutomation } = require('./libs/automation_activations_step');
 const port = 3000;
 
 
@@ -35,9 +36,19 @@ function GetAllDataFromGraphQL() {
     });
 }   
 
-    GetAllDataFromGraphQL()
+GetAllDataFromGraphQL();
 
-//Une fonction recursive qui va s'executer tous les jours à minuit heures locale
+async function generateInvoices() {
+  try {
+    console.log('Running invoice generation procedure...');
+    await sequelize.query('CALL generer_factures_clients()');
+    console.log('Invoice generation procedure completed.');
+  } catch (error) {
+    console.error('Invoice generation procedure failed:', error);
+  }
+}
+
+// Run once per day at local midnight.
 function scheduleDailyAtMidnight(job) {
   const now = new Date();
     const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
@@ -52,41 +63,14 @@ function scheduleDailyAtMidnight(job) {
 sequelize.authenticate()
   .then(() => {
     console.log('Connection has been established successfully.');
-    scheduleDailyAtMidnight(() => {
-      console.log('Running cron job...');
-      // Place your cron job logic here
+    scheduleDailyAtMidnight(async () => {
+      await generateInvoices();
+      try {
+        await runAutomation();
+      } catch (error) {
+        console.error('Activation automation failed:', error);
+      }
     });
-
-  })
-  .catch(err => {
-    console.error('Unable to connect to the database:', err);
-  });
-
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
-}); 
-
-
-//Une fonction recursive qui va s'executer tous les jours à minuit heures locale
-function scheduleDailyAtMidnight(job) {
-  const now = new Date();
-    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
-    const timeUntilNextMidnight = nextMidnight - now;
-    console.log(`Time until next midnight: ${timeUntilNextMidnight} ms`);
-    setTimeout(() => {
-      job();
-      scheduleDailyAtMidnight(job); // Schedule the next run
-    }, timeUntilNextMidnight); 
-
-}
-sequelize.authenticate()
-  .then(() => {
-    console.log('Connection has been established successfully.');
-    scheduleDailyAtMidnight(() => {
-      console.log('Running cron job...');
-      // Place your cron job logic here
-    });
-
   })
   .catch(err => {
     console.error('Unable to connect to the database:', err);
