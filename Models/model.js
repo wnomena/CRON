@@ -228,7 +228,6 @@ const commonOptions = {
             defaultValue: 'planifiée'
         },
         activation_step_option_id: { type: DataTypes.INTEGER, allowNull: true },
-        commentary: { type: DataTypes.STRING(250), allowNull: true }
     }, { sequelize, ...commonOptions, tableName: 'activations' });
 
     class ActivationLog extends Model {}
@@ -259,6 +258,15 @@ const commonOptions = {
         notes: { type: DataTypes.TEXT, allowNull: true },
         current_step_option_id: { type: DataTypes.INTEGER, allowNull: true }
     }, { sequelize, ...commonOptions, tableName: 'movings' });
+
+    class MovingLog extends Model {}
+    MovingLog.init({
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        moving_id: { type: DataTypes.STRING(64), allowNull: false },
+        status: { type: DataTypes.ENUM('OK', 'KO'), allowNull: false },
+        commentary: { type: DataTypes.STRING(250), allowNull: true },
+        created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    }, { sequelize, timestamps: false, tableName: 'moving_logs' });
 
     class MovingStepOption extends Model {}
     MovingStepOption.init({
@@ -312,6 +320,15 @@ const commonOptions = {
         comments: { type: DataTypes.TEXT, allowNull: true }
     }, { sequelize, ...commonOptions, tableName: 'terminations' });
 
+    class TerminationLog extends Model {}
+    TerminationLog.init({
+        id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+        termination_id: { type: DataTypes.STRING(64), allowNull: false },
+        status: { type: DataTypes.ENUM('OK', 'KO'), allowNull: false },
+        commentary: { type: DataTypes.STRING(250), allowNull: true },
+        created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    }, { sequelize, timestamps: false, tableName: 'termination_logs' });
+
 //Pour determiner le status de la résiliation, il faut répérer les status id de la résulisation_step avec les étapes d'avant en les notant en succès et le dernier en en cours
 
     class TerminationStepOption extends Model {}
@@ -332,60 +349,64 @@ const commonOptions = {
         sender: { type: DataTypes.ENUM('agent', 'client'), allowNull: false }
     }, { sequelize, ...commonOptions, tableName: 'messages' });
 
-    ClientStatus.hasMany(Client, { foreignKey: 'status_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Client.belongsTo(ClientStatus, { foreignKey: 'status_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Offer.hasMany(Client, { foreignKey: 'offer_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Client.belongsTo(Offer, { foreignKey: 'offer_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    ClientStatus.hasMany(Client, { foreignKey: 'status_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Client.belongsTo(ClientStatus, { foreignKey: 'status_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Offer.hasMany(Client, { foreignKey: 'offer_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Client.belongsTo(Offer, { foreignKey: 'offer_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(ClientOfferOption, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     ClientOfferOption.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    OfferOption.hasMany(ClientOfferOption, { foreignKey: 'option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    ClientOfferOption.belongsTo(OfferOption, { foreignKey: 'option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    OfferOption.hasMany(ClientOfferOption, { foreignKey: 'option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    ClientOfferOption.belongsTo(OfferOption, { foreignKey: 'option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Equipment, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Equipment.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    EquipmentStock.hasMany(Equipment, { foreignKey: 'equipment_stock_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Equipment.belongsTo(EquipmentStock, { foreignKey: 'equipment_stock_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    EquipmentStock.hasMany(Equipment, { foreignKey: 'equipment_stock_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Equipment.belongsTo(EquipmentStock, { foreignKey: 'equipment_stock_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Invoice, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Invoice.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Invoice.hasMany(InvoiceItem, { foreignKey: 'invoice_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     InvoiceItem.belongsTo(Invoice, { foreignKey: 'invoice_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    DiscountStock.hasMany(Discount, { foreignKey: 'discount_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Discount.belongsTo(DiscountStock, { foreignKey: 'discount_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    DiscountStock.hasMany(Discount, { foreignKey: 'discount_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Discount.belongsTo(DiscountStock, { foreignKey: 'discount_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Discount, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Discount.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Agent.hasMany(Discount, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Discount.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    Agent.hasMany(Discount, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Discount.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(CommercialGesture, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     CommercialGesture.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Agent.hasMany(CommercialGesture, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    CommercialGesture.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    Agent.hasMany(CommercialGesture, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    CommercialGesture.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(CreditNote, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     CreditNote.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Agent.hasMany(CreditNote, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    CreditNote.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    ActivationStepOption.hasMany(Activation, { foreignKey: 'activation_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Activation.belongsTo(ActivationStepOption, { foreignKey: 'activation_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    Agent.hasMany(CreditNote, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    CreditNote.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    ActivationStepOption.hasMany(Activation, { foreignKey: 'activation_step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Activation.belongsTo(ActivationStepOption, { foreignKey: 'activation_step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Activation, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Activation.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Activation.hasMany(ActivationLog, { foreignKey: 'activation_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     ActivationLog.belongsTo(Activation, { foreignKey: 'activation_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Moving, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Moving.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    MovingStepOption.hasMany(Moving, { foreignKey: 'current_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Moving.belongsTo(MovingStepOption, { foreignKey: 'current_step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    Moving.hasMany(MovingLog, { foreignKey: 'moving_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    MovingLog.belongsTo(Moving, { foreignKey: 'moving_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    MovingStepOption.hasMany(Moving, { foreignKey: 'current_step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Moving.belongsTo(MovingStepOption, { foreignKey: 'current_step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Moving.hasMany(MovingStepProgress, { foreignKey: 'moving_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     MovingStepProgress.belongsTo(Moving, { foreignKey: 'moving_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    MovingStepOption.hasMany(MovingStepProgress, { foreignKey: 'step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    MovingStepProgress.belongsTo(MovingStepOption, { foreignKey: 'step_option_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Agent.hasMany(MovingStepProgress, { foreignKey: 'updated_by', onDelete: 'SET NULL', onUpdate: 'CASCADE' });
-    MovingStepProgress.belongsTo(Agent, { foreignKey: 'updated_by', onDelete: 'SET NULL', onUpdate: 'CASCADE' });
+    MovingStepOption.hasMany(MovingStepProgress, { foreignKey: 'step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    MovingStepProgress.belongsTo(MovingStepOption, { foreignKey: 'step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Agent.hasMany(MovingStepProgress, { foreignKey: 'updated_by', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    MovingStepProgress.belongsTo(Agent, { foreignKey: 'updated_by', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Termination, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Termination.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    TerminationStepOption.hasMany(Termination, { foreignKey: 'termination_step_option_id' });
-    Termination.belongsTo(TerminationStepOption, { foreignKey: 'termination_step_option_id' });
+    Termination.hasMany(TerminationLog, { foreignKey: 'termination_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    TerminationLog.belongsTo(Termination, { foreignKey: 'termination_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    TerminationStepOption.hasMany(Termination, { foreignKey: 'termination_step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Termination.belongsTo(TerminationStepOption, { foreignKey: 'termination_step_option_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Client.hasMany(Message, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
     Message.belongsTo(Client, { foreignKey: 'client_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
-    Agent.hasMany(Message, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
-    Message.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'RESTRICT', onUpdate: 'CASCADE' });
+    Agent.hasMany(Message, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
+    Message.belongsTo(Agent, { foreignKey: 'agent_id', onDelete: 'CASCADE', onUpdate: 'CASCADE' });
 
 module.exports = {
         sequelize,
@@ -407,9 +428,11 @@ module.exports = {
         Activation,
         ActivationLog,
         Moving,
+        MovingLog,
         MovingStepOption,
         MovingStepProgress,
         Termination,
+        TerminationLog,
         TerminationStepOption,
         Message
     };

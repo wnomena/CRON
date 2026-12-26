@@ -1,8 +1,10 @@
 const axios = require('axios');
 
 const REFERENCE_DATA_QUERY = `
-  query ActivationReferenceData {
+  query AutomationReferenceData {
     activationStepOptions { id step_order }
+    movingStepOptions { id step_order }
+    terminationStepOptions { id step_order }
     clientStatuses { id status }
   }
 `;
@@ -21,6 +23,50 @@ const ACTIVATIONS_QUERY = `
         description
       }
       latestActivationLog {
+        id
+        status
+        created_at
+      }
+    }
+  }
+`;
+
+const MOVINGS_QUERY = `
+  query Movings($limit: Int!, $offset: Int!, $status: String!) {
+    movings(limit: $limit, offset: $offset, status: $status) {
+      id
+      client_id
+      status
+      current_step_option_id
+      updated_at
+      currentStepOption {
+        id
+        step_order
+        description
+      }
+      latestMovingLog {
+        id
+        status
+        created_at
+      }
+    }
+  }
+`;
+
+const TERMINATIONS_QUERY = `
+  query Terminations($limit: Int!, $offset: Int!, $status: String!) {
+    terminations(limit: $limit, offset: $offset, status: $status) {
+      id
+      client_id
+      status
+      termination_step_option_id
+      updated_at
+      stepOption {
+        id
+        step_order
+        description
+      }
+      latestTerminationLog {
         id
         status
         created_at
@@ -55,6 +101,16 @@ class GraphQLData {
   async getActivationsPage(offset, limit) {
     const data = await this.request(ACTIVATIONS_QUERY, { limit, offset, status: 'en cours' });
     return data.activations;
+  }
+
+  async getMovingsPage(offset, limit) {
+    const data = await this.request(MOVINGS_QUERY, { limit, offset, status: 'en cours' });
+    return data.movings;
+  }
+
+  async getTerminationsPage(offset, limit) {
+    const data = await this.request(TERMINATIONS_QUERY, { limit, offset, status: 'en cours' });
+    return data.terminations;
   }
 }
 

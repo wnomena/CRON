@@ -3,6 +3,8 @@ const app = express();
 const {sequelize} = require("./Models/model")
 const axios = require('axios');
 const { runAutomation } = require('./libs/automation_activations_step');
+const { runMovingAutomation } = require('./libs/automation_moving_step');
+const { runTerminationAutomation } = require('./libs/automation_termination_step');
 const port = 3000;
 
 
@@ -69,6 +71,16 @@ sequelize.authenticate()
         await runAutomation();
       } catch (error) {
         console.error('Activation automation failed:', error);
+      }
+      try {
+        await runMovingAutomation();
+      } catch (error) {
+        console.error('Moving automation failed:', error);
+      }
+      try {
+        await runTerminationAutomation();
+      } catch (error) {
+        console.error('Termination automation failed:', error);
       }
     });
   })
